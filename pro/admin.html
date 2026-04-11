@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Piyush's Kitchen — Admin</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <style>
+    .table{ width:100%; border-collapse: collapse; overflow:hidden; border-radius: 16px; }
+    .table th,.table td{ padding: 10px 10px; border-bottom: 1px solid rgba(255,255,255,.12); text-align:left; vertical-align:top; font-size: 13px; }
+    .table th{ color: rgba(255,255,255,.72); font-weight:700; background: rgba(255,255,255,.04); }
+    .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: 12px; color: rgba(255,255,255,.72); }
+    .badge{ display:inline-flex; padding: 5px 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: rgba(0,0,0,.2); font-size: 12px; color: rgba(255,255,255,.72); }
+    .hidden{ display:none; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="container">
+      <div class="nav">
+        <a class="brand" href="/">
+          <div class="logo" aria-hidden="true"></div>
+          <div>
+            <strong>Piyush's Kitchen</strong>
+            <span>Admin</span>
+          </div>
+        </a>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <a class="btn" href="/">Back to site</a>
+          <button id="logoutBtn" class="btn ghost hidden" type="button">Logout</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="section">
+    <div class="container">
+      <div id="loginCard" class="cards">
+        <div class="card full">
+          <h3>Login</h3>
+          <p>Enter the admin password from <span class="mono">pro/site.json</span>.</p>
+          <form id="loginForm" class="form">
+            <div class="field">
+              <label for="password">Password</label>
+              <input id="password" name="password" type="password" required>
+            </div>
+            <button class="btn primary" type="submit">Login</button>
+            <div id="loginToast" class="toast err" style="display:none;"></div>
+          </form>
+        </div>
+      </div>
+
+      <div id="adminArea" class="hidden">
+        <div class="sectionHeader">
+          <div>
+            <h2>Saved entries</h2>
+            <p>Latest 500 submissions. Stored in <span class="mono">pro/data/site.sqlite</span>.</p>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn primary" data-kind="all" type="button">All</button>
+            <button class="btn" data-kind="reservation" type="button">Reservations</button>
+            <button class="btn" data-kind="order" type="button">Orders</button>
+            <button class="btn" data-kind="contact" type="button">Contacts</button>
+            <button class="btn" data-kind="newsletter" type="button">Newsletter</button>
+          </div>
+        </div>
+
+        <div class="card full" style="padding:0; overflow:hidden;">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Kind</th>
+                <th>When</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Details</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="rows">
+              <tr><td colspan="8" class="mono">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const loginCard = document.getElementById('loginCard');
+    const adminArea = document.getElementById('adminArea');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const rowsEl = document.getElementById('rows');
+    const loginToast = document.getElementById('loginToast');
+
+    function showLoginError(msg){
+      loginToast.textContent = msg;
+      loginToast.style.display = 'block';
+    }
+
+    function setActive(kind){
+      document.querySelectorAll('[data-kind]').forEach(btn => {
+        btn.classList.remove('primary');
+        btn.classList.add('btn');
+      });
+      const active = document.querySelector('[data-kind="'+kind+'"]');
+      if(active){
+        active.classList.add('primary');
+      }
+    }
+
+    function renderRows(items){
+      if(!items || items.length === 0){
+        rowsEl.innerHTML = '<tr><td colspan="8" class="mono">No entries yet.</td></tr>';
+        return;
+      }
+      rowsEl.innerHTML = items.map(r => {
+        const details = r.kind === 'reservation'
+          ? `<div class="mono">Guests: ${r.guests||''} • Date: ${r.date||''} • Time: ${r.time||''}</div><div style="margin-top:6px; color: rgba(255,255,255,.78); white-space:pre-wrap;">${(r.message||'')}</div>`
+          : r.kind === 'order'
+            ? `<div class="mono">Items (JSON)</div><div style="margin-top:6px; color: rgba(255,255,255,.78); white-space:pre-wrap;">${(r.message||'')}</div>`
+          : r.kind === 'contact'
+            ? `<div class="mono">Subject: ${(r.subject||'')}</div><div style="margin-top:6px; color: rgba(255,255,255,.78); white-space:pre-wrap;">${(r.message||'')}</div>`
+            : `<div class="mono">Marketing consent: ${r.consent_marketing ? 'yes' : 'no'}</div>`;
+        return `<tr>
+          <td class="mono">${r.id}</td>
+          <td><span class="badge">${r.kind}</span></td>
+          <td class="mono">${r.created_at}</td>
+          <td>${r.name||''}</td>
+          <td>${r.email||''}</td>
+          <td>${r.phone||''}</td>
+          <td style="max-width:520px;">${details}</td>
+          <td><button class="btn ghost" type="button" data-delete-id="${r.id}" style="height:34px;padding:0 12px;border-color: rgba(255,92,138,.35);">Delete</button></td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function load(kind){
+      setActive(kind);
+      rowsEl.innerHTML = '<tr><td colspan="8" class="mono">Loading…</td></tr>';
+      const res = await fetch('/api/admin/entries?kind=' + encodeURIComponent(kind), { credentials: 'include' });
+      if(res.status === 401){
+        loginCard.classList.remove('hidden');
+        adminArea.classList.add('hidden');
+        logoutBtn.classList.add('hidden');
+        return;
+      }
+      const data = await res.json();
+      renderRows(data.items || []);
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginToast.style.display = 'none';
+      const fd = new FormData(e.currentTarget);
+      const res = await fetch('/api/admin/login', { method: 'POST', body: fd, credentials: 'include' });
+      const data = await res.json().catch(()=>null);
+      if(!res.ok || !data || !data.ok){
+        showLoginError((data && data.error) ? data.error : 'Login failed');
+        return;
+      }
+      loginCard.classList.add('hidden');
+      adminArea.classList.remove('hidden');
+      logoutBtn.classList.remove('hidden');
+      await load('all');
+    });
+
+    logoutBtn.addEventListener('click', async () => {
+      await fetch('/api/admin/logout', { method: 'POST', credentials: 'include' });
+      location.reload();
+    });
+
+    document.querySelectorAll('[data-kind]').forEach(btn => {
+      btn.addEventListener('click', () => load(btn.getAttribute('data-kind')));
+    });
+
+    document.body.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-delete-id]');
+      if(!btn) return;
+      const id = btn.getAttribute('data-delete-id');
+      if(!confirm('Delete entry #' + id + '? This cannot be undone.')) return;
+      const fd = new FormData();
+      fd.set('id', id);
+      const res = await fetch('/api/admin/delete', { method: 'POST', body: fd, credentials: 'include' });
+      const data = await res.json().catch(()=>null);
+      if(!res.ok || !data || !data.ok){
+        alert((data && data.error) ? data.error : 'Delete failed');
+        return;
+      }
+      // Remove row without full reload
+      const row = btn.closest('tr');
+      if(row) row.remove();
+    });
+
+    // Try to load immediately; if not logged in, server returns 401.
+    load('all');
+  </script>
+</body>
+</html>
+

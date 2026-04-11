@@ -1,0 +1,44 @@
+Piyush's Kitchen (Pro Website)
+=============================
+
+This project runs fully from Cursor because it uses Python (already installed on your PC)
+and a local SQLite database to save entries.
+
+1) Start the server
+-------------------
+Open Cursor Terminal and run:
+
+  cd e:\dingo-master\pro
+  py server.py
+
+If you see:
+  "Serving Dingo Pro at http://127.0.0.1:8000/"
+then it is running.
+
+2) Open in browser
+------------------
+Website:
+  http://127.0.0.1:8000/
+
+Admin (to view saved entries):
+  http://127.0.0.1:8000/admin.html
+
+Admin password is in:
+  e:\dingo-master\pro\site.json  ->  admin.password
+
+3) What gets saved (database)
+-----------------------------
+Database file:
+  e:\dingo-master\pro\data\site.sqlite
+
+Saved types:
+  - reservation
+  - contact
+  - newsletter
+  - order
+
+4) Stop the server
+------------------
+Go back to the Cursor terminal running the server and press:
+  Ctrl + C
+

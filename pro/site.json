@@ -1,0 +1,17 @@
+{
+  "site": {
+    "name": "Piyush's Kitchen",
+    "tagline": "Restaurant & stay",
+    "city": "Pune, IN",
+    "phone": "+91 90000 00000",
+    "email": "hello@dingohouse.example",
+    "address": "15 Riverside Walk, Pune, Maharashtra"
+  },
+  "admin": {
+    "password": "admin123"
+  },
+  "db": {
+    "path": "data/site.sqlite"
+  }
+}
+
